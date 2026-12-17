@@ -1,0 +1,19 @@
+.stat-card {
+    border-left-width: 4px;
+}
+
+.stat-label {
+    font-size: 0.85rem;
+    color: #6c757d;
+}
+
+.stat-value {
+    font-size: 1.35rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.transactions-table {
+    max-height: 420px;
+    overflow-y: auto;
+}
