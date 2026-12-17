@@ -1,0 +1,45 @@
+.app-footer {
+    background: #212529;
+    color: #f8f9fa;
+}
+
+.stat-card {
+    border-left: 4px solid #dee2e6;
+}
+
+.stat-card.border-success { border-left-color: #198754 !important; }
+.stat-card.border-danger { border-left-color: #dc3545 !important; }
+.stat-card.border-primary { border-left-color: #0d6efd !important; }
+.stat-card.border-warning { border-left-color: #ffc107 !important; }
+
+.stat-label {
+    font-size: 0.85rem;
+    color: #6c757d;
+}
+
+.stat-value {
+    font-size: 1.35rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.evidence-image {
+    max-width: 100%;
+    max-height: 520px;
+    object-fit: contain;
+    border: 1px solid #dee2e6;
+    border-radius: 0.5rem;
+    background: #fff;
+}
+
+.evidence-thumb {
+    width: 56px;
+    height: 40px;
+    object-fit: cover;
+    border-radius: 4px;
+    border: 1px solid #dee2e6;
+}
+
+.table td, .table th {
+    vertical-align: middle;
+}

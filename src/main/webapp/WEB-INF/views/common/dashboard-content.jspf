@@ -1,0 +1,302 @@
+<%@ page pageEncoding="UTF-8" %>
+<%-- Nội dung Dashboard dùng chung cho User và Admin; cần các biến: data, dashboardUrl, presets --%>
+<c:set var="detailBase" value="${data.user.admin ? '/admin/projects/' : '/user/projects/'}"/>
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h3 mb-1">Dashboard</h1>
+        <div class="text-muted">
+            Xin chào, <strong><c:out value="${data.user.fullName}"/></strong> (<c:out value="${data.user.username}"/>)
+            <span class="badge ${data.user.admin ? 'bg-danger' : 'bg-primary'}">${data.user.role}</span>
+        </div>
+    </div>
+    <div class="text-muted small">Đang xem từ <strong>${data.fromText}</strong> đến <strong>${data.toText}</strong></div>
+</div>
+
+<%@ include file="/WEB-INF/views/common/messages.jspf" %>
+
+<%-- Bộ lọc theo ngày bắt đầu và ngày kết thúc --%>
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <form class="row g-2 align-items-end" action="${ctx}${dashboardUrl}" method="get">
+            <div class="col-sm-4 col-md-3">
+                <label for="from" class="form-label">Ngày bắt đầu</label>
+                <input type="date" id="from" name="from" class="form-control" required value="${data.from}">
+            </div>
+            <div class="col-sm-4 col-md-3">
+                <label for="to" class="form-label">Ngày kết thúc</label>
+                <input type="date" id="to" name="to" class="form-control" required value="${data.to}">
+            </div>
+            <div class="col-sm-4 col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Lọc</button>
+                <a href="${ctx}${dashboardUrl}" class="btn btn-outline-secondary">Mặc định</a>
+            </div>
+            <div class="col-md-4 text-md-end">
+                <div class="small text-muted mb-1">Lọc nhanh</div>
+                <div class="btn-group btn-group-sm flex-wrap" role="group">
+                    <c:forEach items="${presets}" var="p">
+                        <c:url var="presetUrl" value="${dashboardUrl}">
+                            <c:param name="from" value="${p.from}"/><c:param name="to" value="${p.to}"/>
+                        </c:url>
+                        <a class="btn btn-outline-primary" href="${presetUrl}">${p.label}</a>
+                    </c:forEach>
+                </div>
+            </div>
+        </form>
+        <c:if test="${not empty filterError}"><div class="alert alert-warning mt-3 mb-0"><c:out value="${filterError}"/></div></c:if>
+    </div>
+</div>
+
+<%-- Thống kê quỹ (chỉ tính nhiệm vụ đã duyệt) --%>
+<h2 class="h5 mb-3">Thống kê quỹ trong kỳ</h2>
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card border-success h-100"><div class="card-body">
+            <div class="stat-label">Tổng thu</div>
+            <div class="stat-value text-success"><fmt:formatNumber value="${data.totalIncome}" maxFractionDigits="0"/> đ</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card border-danger h-100"><div class="card-body">
+            <div class="stat-label">Tổng chi</div>
+            <div class="stat-value text-danger"><fmt:formatNumber value="${data.totalExpense}" maxFractionDigits="0"/> đ</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card h-100"><div class="card-body">
+            <div class="stat-label">Chênh lệch thu - chi</div>
+            <div class="stat-value ${data.periodBalance >= 0 ? 'text-success' : 'text-danger'}">
+                <fmt:formatNumber value="${data.periodBalance}" maxFractionDigits="0"/> đ</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card border-primary h-100"><div class="card-body">
+            <div class="stat-label">Số dư quỹ hiện tại</div>
+            <div class="stat-value text-primary"><fmt:formatNumber value="${data.fundBalance}" maxFractionDigits="0"/> đ</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card h-100"><div class="card-body">
+            <div class="stat-label">Nhiệm vụ khai báo trong kỳ</div>
+            <div class="stat-value">${data.projectCount}</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card border-success h-100"><div class="card-body">
+            <div class="stat-label">Đã duyệt</div>
+            <div class="stat-value text-success">${data.approvedCount}</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card border-warning h-100"><div class="card-body">
+            <div class="stat-label">Chờ duyệt</div>
+            <div class="stat-value text-warning">${data.pendingCount}</div>
+            <c:if test="${data.user.admin and data.pendingCount > 0}">
+                <a class="small" href="${ctx}/admin/projects?status=PENDING">Duyệt ngay &raquo;</a>
+            </c:if>
+        </div></div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card border-danger h-100"><div class="card-body">
+            <div class="stat-label">Từ chối</div>
+            <div class="stat-value text-danger">${data.rejectedCount}</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card h-100"><div class="card-body">
+            <div class="stat-label">Số thành viên</div>
+            <div class="stat-value">${data.memberCount}</div>
+        </div></div>
+    </div>
+    <c:if test="${data.user.admin}">
+        <div class="col-6 col-lg-3">
+            <div class="card stat-card border-warning h-100"><div class="card-body">
+                <div class="stat-label">Danh mục chờ duyệt</div>
+                <div class="stat-value text-warning">${data.pendingCategoryCount}</div>
+                <c:if test="${data.pendingCategoryCount > 0}">
+                    <a class="small" href="${ctx}/admin/categories?status=PENDING">Duyệt ngay &raquo;</a>
+                </c:if>
+            </div></div>
+        </div>
+    </c:if>
+</div>
+
+<%-- Thống kê cá nhân (thành viên) --%>
+<c:if test="${not data.user.admin}">
+    <h2 class="h5 mb-3">Nhiệm vụ của tôi trong kỳ</h2>
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+            <div class="card stat-card border-success h-100"><div class="card-body">
+                <div class="stat-label">Tôi đã đóng (đã duyệt)</div>
+                <div class="stat-value text-success"><fmt:formatNumber value="${data.myPaidAmount}" maxFractionDigits="0"/> đ</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card stat-card border-warning h-100"><div class="card-body">
+                <div class="stat-label">Đang chờ duyệt</div>
+                <div class="stat-value text-warning">${data.myPendingCount}
+                    <small class="fs-6 text-muted">(<fmt:formatNumber value="${data.myPendingAmount}" maxFractionDigits="0"/> đ)</small></div>
+            </div></div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card stat-card h-100"><div class="card-body">
+                <div class="stat-label">Đã khai báo / đã duyệt</div>
+                <div class="stat-value">${data.myCount} / <span class="text-success">${data.myApprovedCount}</span></div>
+            </div></div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="card stat-card border-danger h-100"><div class="card-body">
+                <div class="stat-label">Bị từ chối</div>
+                <div class="stat-value text-danger">${data.myRejectedCount}</div>
+            </div></div>
+        </div>
+    </div>
+</c:if>
+
+<%-- Thu chi theo tháng --%>
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-white"><strong>Thu - chi theo tháng (đã duyệt)</strong></div>
+    <div class="card-body">
+        <div class="row g-4">
+            <div class="col-lg-7"><canvas id="monthlyChart" height="150"></canvas></div>
+            <div class="col-lg-5">
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover mb-0">
+                        <thead class="table-light"><tr>
+                            <th>Tháng</th><th class="text-end">Thu</th><th class="text-end">Chi</th><th class="text-end">Chênh lệch</th>
+                        </tr></thead>
+                        <tbody>
+                        <c:forEach items="${data.monthlyStats}" var="m">
+                            <tr>
+                                <td>${m.label}</td>
+                                <td class="text-end text-success"><fmt:formatNumber value="${m.income}" maxFractionDigits="0"/></td>
+                                <td class="text-end text-danger"><fmt:formatNumber value="${m.expense}" maxFractionDigits="0"/></td>
+                                <td class="text-end ${m.balance < 0 ? 'text-danger' : ''}"><fmt:formatNumber value="${m.balance}" maxFractionDigits="0"/></td>
+                            </tr>
+                        </c:forEach>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <%-- Theo danh mục --%>
+    <div class="col-lg-5">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white"><strong>Thống kê theo danh mục (đã duyệt)</strong></div>
+            <div class="card-body p-0">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light"><tr><th>Danh mục</th><th>Loại</th><th class="text-center">Số NV</th><th class="text-end">Tổng tiền</th></tr></thead>
+                    <tbody>
+                    <c:if test="${empty data.categoryStats}">
+                        <tr><td colspan="4" class="text-center text-muted py-3">Chưa có dữ liệu trong kỳ.</td></tr>
+                    </c:if>
+                    <c:forEach items="${data.categoryStats}" var="cs">
+                        <tr>
+                            <td><c:out value="${cs.category.name}"/></td>
+                            <td><span class="badge ${cs.category.type == 'THU' ? 'bg-success' : 'bg-danger'}">${cs.category.type.label}</span></td>
+                            <td class="text-center">${cs.count}</td>
+                            <td class="text-end"><fmt:formatNumber value="${cs.amount}" maxFractionDigits="0"/> đ</td>
+                        </tr>
+                    </c:forEach>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <%-- Theo thành viên --%>
+    <div class="col-lg-7">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white"><strong>Thống kê theo thành viên</strong></div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light"><tr>
+                            <th>Thành viên</th><th class="text-center">Khai báo</th><th class="text-center">Đã duyệt</th>
+                            <th class="text-center">Chờ</th><th class="text-center">Từ chối</th><th class="text-end">Đã đóng</th>
+                        </tr></thead>
+                        <tbody>
+                        <c:if test="${empty data.memberStats}">
+                            <tr><td colspan="6" class="text-center text-muted py-3">Chưa có dữ liệu trong kỳ.</td></tr>
+                        </c:if>
+                        <c:forEach items="${data.memberStats}" var="ms">
+                            <tr class="${ms.user.id == data.user.id ? 'table-primary' : ''}">
+                                <td><c:out value="${ms.user.fullName}"/></td>
+                                <td class="text-center">${ms.declaredCount}</td>
+                                <td class="text-center text-success">${ms.approvedCount}</td>
+                                <td class="text-center text-warning">${ms.pendingCount}</td>
+                                <td class="text-center text-danger">${ms.rejectedCount}</td>
+                                <td class="text-end"><fmt:formatNumber value="${ms.paidAmount}" maxFractionDigits="0"/> đ</td>
+                            </tr>
+                        </c:forEach>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<%-- Danh sách nhiệm vụ trong kỳ: của tôi (User) hoặc mới nhất (Admin) --%>
+<c:set var="listProjects" value="${data.user.admin ? data.recentProjects : data.myProjects}"/>
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <strong>${data.user.admin ? 'Nhiệm vụ mới nhất trong kỳ' : 'Nhiệm vụ của tôi trong kỳ'}</strong>
+        <c:choose>
+            <c:when test="${data.user.admin}"><a class="btn btn-sm btn-outline-primary" href="${ctx}/admin/projects">Quản lý nhiệm vụ</a></c:when>
+            <c:otherwise><a class="btn btn-sm btn-primary" href="${ctx}/user/projects/new">+ Khai báo nhiệm vụ</a></c:otherwise>
+        </c:choose>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light"><tr>
+                    <th>Mã</th><th>Nhiệm vụ</th><c:if test="${data.user.admin}"><th>Thành viên</th></c:if>
+                    <th>Danh mục</th><th>Ngày</th><th class="text-end">Số tiền</th><th>Trạng thái</th>
+                </tr></thead>
+                <tbody>
+                <c:if test="${empty listProjects}">
+                    <tr><td colspan="7" class="text-center text-muted py-3">Không có nhiệm vụ nào trong khoảng thời gian này.</td></tr>
+                </c:if>
+                <c:forEach items="${listProjects}" var="p">
+                    <tr>
+                        <td><a href="${ctx}${detailBase}${p.id}"><c:out value="${p.code}"/></a></td>
+                        <td><a href="${ctx}${detailBase}${p.id}"><c:out value="${p.name}"/></a></td>
+                        <c:if test="${data.user.admin}"><td><c:out value="${p.user.fullName}"/></td></c:if>
+                        <td><c:out value="${p.category.name}"/></td>
+                        <td>${p.taskDateText}</td>
+                        <td class="text-end"><fmt:formatNumber value="${p.amount}" maxFractionDigits="0"/> đ</td>
+                        <td><span class="badge bg-${p.status.color}">${p.status.label}</span></td>
+                    </tr>
+                </c:forEach>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+    (function () {
+        var canvas = document.getElementById('monthlyChart');
+        if (!window.Chart || !canvas) { return; }
+        var fmt = function (v) { return Number(v).toLocaleString('vi-VN') + ' đ'; };
+        new Chart(canvas, {
+            type: 'bar',
+            data: {
+                labels: ${data.chartLabelsJs},
+                datasets: [
+                    {label: 'Thu', data: ${data.chartIncomeJs}, backgroundColor: '#198754'},
+                    {label: 'Chi', data: ${data.chartExpenseJs}, backgroundColor: '#dc3545'}
+                ]
+            },
+            options: {
+                responsive: true,
+                scales: {y: {beginAtZero: true, ticks: {callback: fmt}}},
+                plugins: {tooltip: {callbacks: {label: function (c) { return c.dataset.label + ': ' + fmt(c.parsed.y); }}}}
+            }
+        });
+    })();
+</script>

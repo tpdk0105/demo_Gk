@@ -1,0 +1,50 @@
+<%@ page pageEncoding="UTF-8" %>
+<%-- Các trường chung của form nhiệm vụ (User và Admin); cần biến: categories, project (khi sửa) --%>
+<form:hidden path="id"/>
+<div class="mb-3">
+    <label for="name" class="form-label">Tên nhiệm vụ <span class="text-danger">*</span></label>
+    <form:input path="name" cssClass="form-control" cssErrorClass="form-control is-invalid"
+                placeholder="Ví dụ: Đóng phí tháng 1 năm 2026"/>
+    <form:errors path="name" cssClass="invalid-feedback"/>
+</div>
+<div class="row">
+    <div class="col-md-4 mb-3">
+        <label for="categoryId" class="form-label">Danh mục <span class="text-danger">*</span></label>
+        <form:select path="categoryId" cssClass="form-select" cssErrorClass="form-select is-invalid">
+            <form:option value="" label="-- Chọn danh mục --"/>
+            <c:forEach items="${categories}" var="cat">
+                <form:option value="${cat.id}" label="${cat.name} (${cat.type.label})"/>
+            </c:forEach>
+        </form:select>
+        <form:errors path="categoryId" cssClass="invalid-feedback"/>
+    </div>
+    <div class="col-md-4 mb-3">
+        <label for="amount" class="form-label">Số tiền (đ) <span class="text-danger">*</span></label>
+        <form:input path="amount" type="number" min="1000" step="1000" cssClass="form-control" cssErrorClass="form-control is-invalid"/>
+        <form:errors path="amount" cssClass="invalid-feedback"/>
+    </div>
+    <div class="col-md-4 mb-3">
+        <label for="taskDate" class="form-label">Ngày thực hiện <span class="text-danger">*</span></label>
+        <form:input path="taskDate" type="date" cssClass="form-control" cssErrorClass="form-control is-invalid"/>
+        <form:errors path="taskDate" cssClass="invalid-feedback"/>
+    </div>
+</div>
+<div class="mb-3">
+    <label for="description" class="form-label">Mô tả</label>
+    <form:textarea path="description" rows="3" cssClass="form-control" cssErrorClass="form-control is-invalid"/>
+    <form:errors path="description" cssClass="invalid-feedback"/>
+</div>
+<div class="mb-3">
+    <label for="evidence" class="form-label">
+        Ảnh minh chứng (biên lai chuyển tiền, hóa đơn)
+        <c:if test="${empty project}"><span class="text-danger">*</span></c:if>
+    </label>
+    <input type="file" class="form-control" id="evidence" name="evidence" accept="image/png,image/jpeg,image/gif,image/webp">
+    <div class="form-text">
+        JPG, PNG, GIF hoặc WEBP, tối đa 5 MB. Ảnh được lưu vào thư mục <code>uploads/evidence</code> trên web.
+        <c:if test="${not empty project}">Để trống nếu giữ ảnh hiện tại.</c:if>
+    </div>
+    <c:if test="${not empty project.evidenceImage}">
+        <img class="evidence-thumb mt-2" style="width:160px;height:auto" src="${ctx}${project.evidenceImage}" alt="Ảnh hiện tại">
+    </c:if>
+</div>

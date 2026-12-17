@@ -1,0 +1,28 @@
+<%@ page pageEncoding="UTF-8" %>
+<%-- Các trường chung của form danh mục --%>
+<form:hidden path="id"/>
+<div class="row">
+    <div class="col-md-5 mb-3">
+        <label for="code" class="form-label">Mã danh mục <span class="text-danger">*</span></label>
+        <form:input path="code" cssClass="form-control text-uppercase" cssErrorClass="form-control text-uppercase is-invalid" placeholder="VD: DQ"/>
+        <form:errors path="code" cssClass="invalid-feedback"/>
+    </div>
+    <div class="col-md-7 mb-3">
+        <label for="type" class="form-label">Loại <span class="text-danger">*</span></label>
+        <form:select path="type" cssClass="form-select" cssErrorClass="form-select is-invalid">
+            <form:option value="THU" label="Thu (tiền vào quỹ)"/>
+            <form:option value="CHI" label="Chi (tiền ra khỏi quỹ)"/>
+        </form:select>
+        <form:errors path="type" cssClass="invalid-feedback"/>
+    </div>
+</div>
+<div class="mb-3">
+    <label for="name" class="form-label">Tên danh mục <span class="text-danger">*</span></label>
+    <form:input path="name" cssClass="form-control" cssErrorClass="form-control is-invalid"/>
+    <form:errors path="name" cssClass="invalid-feedback"/>
+</div>
+<div class="mb-3">
+    <label for="description" class="form-label">Mô tả</label>
+    <form:textarea path="description" rows="3" cssClass="form-control" cssErrorClass="form-control is-invalid"/>
+    <form:errors path="description" cssClass="invalid-feedback"/>
+</div>

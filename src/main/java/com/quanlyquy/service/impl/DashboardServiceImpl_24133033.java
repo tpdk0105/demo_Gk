@@ -1,16 +1,17 @@
 package com.quanlyquy.service.impl;
 
+import com.quanlyquy.dto.CategoryStat_24133033;
 import com.quanlyquy.dto.DashboardData_24133033;
 import com.quanlyquy.dto.MemberStat_24133033;
 import com.quanlyquy.dto.MonthlyStat_24133033;
-import com.quanlyquy.dto.TaskStatus_24133033;
+import com.quanlyquy.entity.ApprovalStatus_24133033;
+import com.quanlyquy.entity.CategoryType_24133033;
+import com.quanlyquy.entity.Project_24133033;
 import com.quanlyquy.entity.Role_24133033;
-import com.quanlyquy.entity.Task_24133033;
-import com.quanlyquy.entity.TransactionType_24133033;
-import com.quanlyquy.entity.Transaction_24133033;
 import com.quanlyquy.entity.User_24133033;
-import com.quanlyquy.repository.TaskRepository_24133033;
-import com.quanlyquy.repository.TransactionRepository_24133033;
+import com.quanlyquy.exception.NotFoundException_24133033;
+import com.quanlyquy.repository.CategoryRepository_24133033;
+import com.quanlyquy.repository.ProjectRepository_24133033;
 import com.quanlyquy.repository.UserRepository_24133033;
 import com.quanlyquy.service.DashboardService_24133033;
 import org.springframework.stereotype.Service;
@@ -19,9 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -31,128 +30,114 @@ import java.util.Objects;
 @Transactional(readOnly = true)
 public class DashboardServiceImpl_24133033 implements DashboardService_24133033 {
 
+    /** Số nhiệm vụ gần nhất hiển thị trên Dashboard của Admin. */
+    private static final int RECENT_LIMIT = 10;
+
     private final UserRepository_24133033 userRepository;
-    private final TaskRepository_24133033 taskRepository;
-    private final TransactionRepository_24133033 transactionRepository;
+    private final ProjectRepository_24133033 projectRepository;
+    private final CategoryRepository_24133033 categoryRepository;
 
     public DashboardServiceImpl_24133033(UserRepository_24133033 userRepository,
-                                         TaskRepository_24133033 taskRepository,
-                                         TransactionRepository_24133033 transactionRepository) {
+                                         ProjectRepository_24133033 projectRepository,
+                                         CategoryRepository_24133033 categoryRepository) {
         this.userRepository = userRepository;
-        this.taskRepository = taskRepository;
-        this.transactionRepository = transactionRepository;
+        this.projectRepository = projectRepository;
+        this.categoryRepository = categoryRepository;
+    }
+
+    @Override
+    public long getFundBalance() {
+        return projectRepository.sumApprovedAmountByType(CategoryType_24133033.THU)
+                - projectRepository.sumApprovedAmountByType(CategoryType_24133033.CHI);
     }
 
     @Override
     public DashboardData_24133033 getDashboard(Long userId, LocalDate from, LocalDate to) {
         User_24133033 user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy người dùng id = " + userId));
-        LocalDate today = LocalDate.now();
+                .orElseThrow(() -> new NotFoundException_24133033("Không tìm thấy người dùng"));
 
         DashboardData_24133033 data = new DashboardData_24133033();
         data.setUser(user);
         data.setFrom(from);
         data.setTo(to);
+        data.setFundBalance(getFundBalance());
+        data.setMemberCount(userRepository.countByRole(Role_24133033.USER));
+        data.setPendingCategoryCount(categoryRepository.countByStatus(ApprovalStatus_24133033.PENDING));
 
-        // 1. Thống kê quỹ trong khoảng lọc
-        data.setTotalIncome(transactionRepository.sumAmountByTypeBetween(TransactionType_24133033.THU, from, to));
-        data.setTotalExpense(transactionRepository.sumAmountByTypeBetween(TransactionType_24133033.CHI, from, to));
-        List<Transaction_24133033> transactions = transactionRepository.findAllBetween(from, to);
-        data.setTransactions(transactions);
-        data.setTransactionCount(transactions.size());
+        List<Project_24133033> projects = projectRepository.findByTaskDateBetween(from, to);
 
-        // 2. Thống kê quỹ từ trước đến nay
-        data.setFundBalance(transactionRepository.sumAmountByType(TransactionType_24133033.THU)
-                - transactionRepository.sumAmountByType(TransactionType_24133033.CHI));
-        List<User_24133033> members = userRepository.findByRoleOrderByFullNameAsc(Role_24133033.USER);
-        data.setMemberCount(members.size());
-
-        // 3. Nhiệm vụ có hạn trong khoảng lọc và ai đã hoàn thành
-        List<Task_24133033> tasks = taskRepository.findByDueDateBetweenOrderByDueDateAsc(from, to);
-        List<Transaction_24133033> taskPayments = tasks.isEmpty()
-                ? Collections.emptyList()
-                : transactionRepository.findByTypeAndTaskIn(TransactionType_24133033.THU, tasks);
-
-        // taskId -> (userId -> ngày hoàn thành sớm nhất)
-        Map<Long, Map<Long, LocalDate>> doneByTask = new HashMap<>();
-        for (Transaction_24133033 p : taskPayments) {
-            doneByTask.computeIfAbsent(p.getTask().getId(), k -> new HashMap<>())
-                    .merge(p.getUser().getId(), p.getTransactionDate(),
-                            (a, b) -> a.isBefore(b) ? a : b);
+        Map<YearMonth, MonthlyStat_24133033> monthly = new LinkedHashMap<>();
+        for (YearMonth m = YearMonth.from(from); !m.isAfter(YearMonth.from(to)); m = m.plusMonths(1)) {
+            monthly.put(m, new MonthlyStat_24133033(m));
         }
+        Map<Long, CategoryStat_24133033> byCategory = new LinkedHashMap<>();
+        Map<Long, MemberStat_24133033> byMember = new LinkedHashMap<>();
+        List<Project_24133033> myProjects = new ArrayList<>();
 
-        // 3a. Trạng thái từng nhiệm vụ đối với người đang đăng nhập
-        List<TaskStatus_24133033> taskStatuses = new ArrayList<>();
-        long myDone = 0;
-        long myOverdueCount = 0;
-        long myOverdueAmount = 0;
-        for (Task_24133033 task : tasks) {
-            Map<Long, LocalDate> doneUsers = doneByTask.getOrDefault(task.getId(), Collections.emptyMap());
-            LocalDate myDoneDate = doneUsers.get(user.getId());
-            boolean done = myDoneDate != null;
-            boolean overdue = !done && task.getDueDate().isBefore(today);
-            long doneMembers = members.stream().filter(m -> doneUsers.containsKey(m.getId())).count();
-
-            taskStatuses.add(new TaskStatus_24133033(task, done, myDoneDate, overdue, doneMembers, members.size()));
-            if (done) {
-                myDone++;
-            } else if (overdue) {
-                myOverdueCount++;
-                myOverdueAmount += task.getAmount();
+        for (Project_24133033 p : projects) {
+            boolean mine = Objects.equals(p.getUser().getId(), user.getId());
+            boolean income = p.getCategory().getType() == CategoryType_24133033.THU;
+            MemberStat_24133033 member = byMember.computeIfAbsent(p.getUser().getId(),
+                    k -> new MemberStat_24133033(p.getUser()));
+            member.addDeclared();
+            if (mine) {
+                myProjects.add(p);
+                data.setMyCount(data.getMyCount() + 1);
             }
-        }
-        data.setTasks(taskStatuses);
 
-        // 3b. Thống kê cá nhân
-        data.setMyTaskTotal(tasks.size());
-        data.setMyTaskDone(myDone);
-        data.setMyOverdueCount(myOverdueCount);
-        data.setMyOverdueAmount(myOverdueAmount);
-        data.setMyPaidAmount(transactionRepository.sumAmountByUserAndTypeBetween(
-                user.getId(), TransactionType_24133033.THU, from, to));
-
-        // 3c. Thống kê theo thành viên
-        Map<Long, MemberStat_24133033> memberStats = new LinkedHashMap<>();
-        for (User_24133033 m : members) {
-            memberStats.put(m.getId(), new MemberStat_24133033(m, tasks.size()));
-        }
-        for (Task_24133033 task : tasks) {
-            Map<Long, LocalDate> doneUsers = doneByTask.getOrDefault(task.getId(), Collections.emptyMap());
-            for (Long doneUserId : doneUsers.keySet()) {
-                MemberStat_24133033 stat = memberStats.get(doneUserId);
-                if (stat != null) {
-                    stat.addDone(task.getAmount());
+            switch (p.getStatus()) {
+                case APPROVED -> {
+                    data.setApprovedCount(data.getApprovedCount() + 1);
+                    member.addApproved(income ? p.getAmount() : 0);
+                    if (income) {
+                        data.setTotalIncome(data.getTotalIncome() + p.getAmount());
+                        monthly.get(YearMonth.from(p.getTaskDate())).addIncome(p.getAmount());
+                    } else {
+                        data.setTotalExpense(data.getTotalExpense() + p.getAmount());
+                        monthly.get(YearMonth.from(p.getTaskDate())).addExpense(p.getAmount());
+                    }
+                    byCategory.computeIfAbsent(p.getCategory().getId(), k -> new CategoryStat_24133033(p.getCategory()))
+                            .add(p.getAmount());
+                    if (mine) {
+                        data.setMyApprovedCount(data.getMyApprovedCount() + 1);
+                        if (income) {
+                            data.setMyPaidAmount(data.getMyPaidAmount() + p.getAmount());
+                        }
+                    }
+                }
+                case PENDING -> {
+                    data.setPendingCount(data.getPendingCount() + 1);
+                    member.addPending();
+                    if (mine) {
+                        data.setMyPendingCount(data.getMyPendingCount() + 1);
+                        data.setMyPendingAmount(data.getMyPendingAmount() + p.getAmount());
+                    }
+                }
+                case REJECTED -> {
+                    data.setRejectedCount(data.getRejectedCount() + 1);
+                    member.addRejected();
+                    if (mine) {
+                        data.setMyRejectedCount(data.getMyRejectedCount() + 1);
+                    }
                 }
             }
         }
-        List<MemberStat_24133033> memberStatList = new ArrayList<>(memberStats.values());
-        memberStatList.sort(Comparator.comparingLong(MemberStat_24133033::getDoneCount).reversed()
-                .thenComparing(s -> s.getUser().getFullName()));
-        data.setMemberStats(memberStatList);
+        data.setProjectCount(projects.size());
+        data.setMonthlyStats(new ArrayList<>(monthly.values()));
 
-        // 4. Thu - chi theo từng tháng trong khoảng lọc
-        data.setMonthlyStats(buildMonthlyStats(transactions, from, to));
+        List<CategoryStat_24133033> categoryStats = new ArrayList<>(byCategory.values());
+        categoryStats.sort(Comparator.comparing((CategoryStat_24133033 c) -> c.getCategory().getType())
+                .thenComparing(Comparator.comparingLong(CategoryStat_24133033::getAmount).reversed()));
+        data.setCategoryStats(categoryStats);
 
+        List<MemberStat_24133033> memberStats = new ArrayList<>(byMember.values());
+        memberStats.removeIf(m -> m.getUser().isAdmin());
+        memberStats.sort(Comparator.comparingLong(MemberStat_24133033::getPaidAmount).reversed()
+                .thenComparing(m -> m.getUser().getFullName()));
+        data.setMemberStats(memberStats);
+
+        data.setMyProjects(myProjects);
+        data.setRecentProjects(projects.stream().limit(RECENT_LIMIT).toList());
         return data;
-    }
-
-    private List<MonthlyStat_24133033> buildMonthlyStats(List<Transaction_24133033> transactions,
-                                                       LocalDate from, LocalDate to) {
-        Map<YearMonth, MonthlyStat_24133033> byMonth = new LinkedHashMap<>();
-        for (YearMonth m = YearMonth.from(from); !m.isAfter(YearMonth.from(to)); m = m.plusMonths(1)) {
-            byMonth.put(m, new MonthlyStat_24133033(m));
-        }
-        for (Transaction_24133033 t : transactions) {
-            MonthlyStat_24133033 stat = byMonth.get(YearMonth.from(t.getTransactionDate()));
-            if (stat == null) {
-                continue;
-            }
-            if (Objects.equals(t.getType(), TransactionType_24133033.THU)) {
-                stat.addIncome(t.getAmount());
-            } else {
-                stat.addExpense(t.getAmount());
-            }
-        }
-        return new ArrayList<>(byMonth.values());
     }
 }

@@ -1,0 +1,7 @@
+<%@ page pageEncoding="UTF-8" %>
+<%-- Loi chung cua form; truoc khi include can dat bien "br" la BindingResult cua form --%>
+<c:if test="${not empty br and br.globalErrorCount > 0}">
+    <div class="alert alert-danger">
+        <c:forEach items="${br.globalErrors}" var="globalErr"><div><c:out value="${globalErr.defaultMessage}"/></div></c:forEach>
+    </div>
+</c:if>

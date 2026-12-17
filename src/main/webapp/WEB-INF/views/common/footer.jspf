@@ -1,0 +1,8 @@
+<%@ page pageEncoding="UTF-8" %>
+<footer class="app-footer mt-auto py-3">
+    <div class="container d-flex flex-wrap justify-content-center gap-4 small">
+        <span>Họ tên: <strong><c:out value="${applicationScope.studentName}"/></strong></span>
+        <span>MSSV: <strong><c:out value="${applicationScope.studentId}"/></strong></span>
+        <span>Mã đề: <strong><c:out value="${applicationScope.examCode}"/></strong></span>
+    </div>
+</footer>

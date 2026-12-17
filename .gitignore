@@ -13,3 +13,7 @@ bin/
 # OS
 .DS_Store
 Thumbs.db
+
+# Database H2 và ảnh upload khi chạy thử
+data/
+uploads/

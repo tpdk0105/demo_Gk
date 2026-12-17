@@ -1,0 +1,33 @@
+<%@ page pageEncoding="UTF-8" %>
+<%-- Hộp thoại nhập lý do từ chối; nút mở cần có data-action (URL gửi form) và data-name (tên hiển thị) --%>
+<div class="modal fade" id="rejectModal" tabindex="-1" aria-labelledby="rejectModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" method="post" id="rejectForm">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="rejectModalLabel">Từ chối: <span id="rejectName"></span></h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <label for="rejectReason" class="form-label">Lý do từ chối <span class="text-danger">*</span></label>
+                <textarea class="form-control" id="rejectReason" name="rejectReason" rows="3" maxlength="500" required></textarea>
+                <input type="hidden" name="back" id="rejectBack">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="submit" class="btn btn-danger">Từ chối</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var modal = document.getElementById('rejectModal');
+        modal.addEventListener('show.bs.modal', function (event) {
+            var button = event.relatedTarget;
+            document.getElementById('rejectForm').action = button.getAttribute('data-action');
+            document.getElementById('rejectName').textContent = button.getAttribute('data-name');
+            document.getElementById('rejectBack').value = button.getAttribute('data-back') || '';
+            document.getElementById('rejectReason').value = '';
+        });
+    });
+</script>

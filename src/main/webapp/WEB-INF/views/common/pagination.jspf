@@ -1,0 +1,40 @@
+<%@ page pageEncoding="UTF-8" %>
+<%-- Phan trang; can cac bien: pageData (Page), baseUrl, keyword, status --%>
+<c:if test="${pageData.totalElements > 0}">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mt-3">
+        <div class="text-muted small">
+            Hiển thị ${pageData.number * pageData.size + 1}–${pageData.number * pageData.size + pageData.numberOfElements}
+            trên tổng số ${pageData.totalElements} (trang ${pageData.number + 1}/${pageData.totalPages})
+        </div>
+        <c:if test="${pageData.totalPages > 1}">
+            <c:set var="current" value="${pageData.number + 1}"/>
+            <c:set var="beginPage" value="${current - 2 < 1 ? 1 : current - 2}"/>
+            <c:set var="endPage" value="${current + 2 > pageData.totalPages ? pageData.totalPages : current + 2}"/>
+            <nav aria-label="Phân trang">
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item ${pageData.first ? 'disabled' : ''}">
+                        <c:url var="prevUrl" value="${baseUrl}">
+                            <c:param name="keyword" value="${keyword}"/><c:param name="status" value="${status}"/>
+                            <c:param name="page" value="${current - 1}"/>
+                        </c:url>
+                        <a class="page-link" href="${prevUrl}">&laquo;</a>
+                    </li>
+                    <c:forEach begin="${beginPage}" end="${endPage}" var="i">
+                        <c:url var="pUrl" value="${baseUrl}">
+                            <c:param name="keyword" value="${keyword}"/><c:param name="status" value="${status}"/>
+                            <c:param name="page" value="${i}"/>
+                        </c:url>
+                        <li class="page-item ${i == current ? 'active' : ''}"><a class="page-link" href="${pUrl}">${i}</a></li>
+                    </c:forEach>
+                    <li class="page-item ${pageData.last ? 'disabled' : ''}">
+                        <c:url var="nextUrl" value="${baseUrl}">
+                            <c:param name="keyword" value="${keyword}"/><c:param name="status" value="${status}"/>
+                            <c:param name="page" value="${current + 1}"/>
+                        </c:url>
+                        <a class="page-link" href="${nextUrl}">&raquo;</a>
+                    </li>
+                </ul>
+            </nav>
+        </c:if>
+    </div>
+</c:if>

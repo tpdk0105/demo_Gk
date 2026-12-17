@@ -13,6 +13,8 @@ public interface UserRepository_24133033 extends JpaRepository<User_24133033, Lo
 
     Optional<User_24133033> findByUsername(String username);
 
+    boolean existsByUsername(String username);
+
     List<User_24133033> findByRoleOrderByFullNameAsc(Role_24133033 role);
 
     long countByRole(Role_24133033 role);
